@@ -11,6 +11,9 @@ import numpy as np
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
+import pandas as pd
+import matplotlib.pyplot as plt
+
 # 설정값 (여기만 조정하면 됩니다)
 # 모델 파일은 pose.py와 같은 폴더에 두세요.
 POSE_MODEL_PATH = "pose_landmarker_lite.task"
@@ -185,7 +188,7 @@ class DailyLog:
         self.path = path
         self.rows = {}
         self._load()
-        self.today = date.today().isoformat()
+        self.today = date.today().strftime("%Y/%m/%d")
         self.row = self._row_for(self.today)
         self.last_t = None
         self.prev_state = None
@@ -219,7 +222,7 @@ class DailyLog:
                 pass
 
     def update(self, state, now_t):
-        today = date.today().isoformat()
+        today = date.today().strftime("%Y/%m/%d")
         if today != self.today:  # 자정이 지남
             self.save()
             self.today = today
@@ -1048,6 +1051,24 @@ finally:
         f"일시정지 {fmt_duration(r['paused_sec'])}"
     )
     print(f"기록 파일: {LOG_PATH}")
+    
+    # ── 이 아래에 그래프 코드를 넣으면 종료될 때 그래프가 뜸 ──
+    import pandas as pd
+    import matplotlib.pyplot as plt
+    
+    df = pd.read_csv(LOG_PATH)
+    if not df.empty:
+        plt.figure(figsize=(10, 5))
+        plt.plot(df["date"], df["good_sec"] / 60, marker="o", label="Good (min)", color="green")
+        plt.plot(df["date"], df["bad_sec"] / 60, marker="o", label="Bad (min)", color="red")
+        plt.xlabel("Date")
+        plt.ylabel("Time (Minutes)")
+        plt.title("Daily Posture Log")
+        plt.legend()
+        plt.grid(True)
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+        plt.show()
     cap.release()
     pose_detector.close()
     face_detector.close()
